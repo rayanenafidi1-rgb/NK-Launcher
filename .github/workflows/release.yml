@@ -1,10 +1,10 @@
-name: NK Launcher Release
+name: NK Launcher 1.0.0
 
 on:
   workflow_dispatch:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    tags: ['v*']
 
 jobs:
   build:
@@ -12,9 +12,9 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            name: Windows
+            platform: Windows
           - os: ubuntu-latest
-            name: Linux
+            platform: Linux
 
     runs-on: ${{ matrix.os }}
 
@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Linux build tools
+      - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -40,26 +40,16 @@ jobs:
 
       - name: Install Minecraft engine dependencies
         working-directory: silent-client/MinecraftLauncher-core
-        run: npm install
+        run: npm install --omit=dev
 
       - name: Build Windows
         if: runner.os == 'Windows'
         shell: cmd
-        run: >
-          pyinstaller --noconfirm --clean --onedir --windowed
-          --name NKLauncher
-          --add-data "nfd-engine.js;."
-          --add-data "silent-client;silent-client"
-          launcher.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --name NKLauncher --add-data "nfd-engine.js;." --add-data "silent-client;silent-client" launcher.py
 
       - name: Build Linux
         if: runner.os == 'Linux'
-        run: |
-          pyinstaller --noconfirm --clean --onedir
-          --name NKLauncher
-          --add-data "nfd-engine.js:."
-          --add-data "silent-client:silent-client"
-          launcher.py
+        run: pyinstaller --noconfirm --clean --onedir --name NKLauncher --add-data "nfd-engine.js:." --add-data "silent-client:silent-client" launcher.py
 
       - name: Package Windows
         if: runner.os == 'Windows'
@@ -70,12 +60,13 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cd dist
-          zip -r ../NKLauncher-Linux.zip NKLauncher
+          zip -qr ../NKLauncher-Linux.zip NKLauncher
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NKLauncher-${{ matrix.name }}
-          path: NKLauncher-${{ matrix.name }}.zip
+          name: NKLauncher-${{ matrix.platform }}
+          path: NKLauncher-${{ matrix.platform }}.zip
+          if-no-files-found: error
 
   release:
     needs: build
@@ -83,14 +74,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: NKLauncher-*
           path: release-assets
           merge-multiple: true
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: "1.0.0"
+          name: "NK Launcher 1.0.0"
           generate_release_notes: true
+          overwrite_files: true
           files: release-assets/*.zip
