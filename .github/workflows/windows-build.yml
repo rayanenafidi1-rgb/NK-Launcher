@@ -1,3 +1,4 @@
+
 name: Build Windows Launcher
 
 on:
@@ -44,3 +45,4 @@ jobs:
         with:
           name: NKLauncher-Windows
           path: NKLauncher-Windows.zip
+
