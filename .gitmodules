@@ -1,0 +1,3 @@
+[submodule "silent-client/MinecraftLauncher-core"]
+	path = silent-client/MinecraftLauncher-core
+	url = https://github.com/Silent-Client/MinecraftLauncher-core.git
