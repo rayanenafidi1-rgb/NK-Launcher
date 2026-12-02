@@ -20,6 +20,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: actions/setup-python@v5
         with:
@@ -40,7 +42,7 @@ jobs:
 
       - name: Install Minecraft engine dependencies
         working-directory: silent-client/MinecraftLauncher-core
-        run: npm install --omit=dev
+        run: npm install
 
       - name: Build Windows
         if: runner.os == 'Windows'
@@ -74,7 +76,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -84,7 +85,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: "NK Launcher 1.0.0"
+          name: NK Launcher 1.0.0
           generate_release_notes: true
           overwrite_files: true
           files: release-assets/*.zip
