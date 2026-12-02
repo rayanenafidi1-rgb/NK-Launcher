@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.backup
+*.backup2
+*.before-minecraft-theme
+*.owner-backup
+*.round-backup
+node_modules/
+.venv/
+venv/
+dist/
+build/
+*.spec
