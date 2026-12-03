@@ -23,7 +23,7 @@ const launcher = new Client();
 const options = {
   authorization: Authenticator.getAuth(username),
   root,
-  version: { number: '1.21.1', type: 'release' },
+  version: { number: '1.21.1', type: 'release', custom: 'fabric-loader-0.20.1-1.21.1' },
   memory: { max: ram, min: '512M' },
   javaPath: 'java',
   timeout: 30000,

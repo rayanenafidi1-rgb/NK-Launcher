@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-import subprocess, threading, queue, os, re, json, shutil
+import subprocess, threading, queue, os, re, json, shutil, urllib.request
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ENGINE = os.path.join(BASE, "nfd-engine.js")
@@ -22,10 +22,29 @@ PURPLE="#49a64b"; WHITE="#f1f5ed"; MUTED="#a1b2a0"
 GREEN="#78d66b"
 
 app=tk.Tk()
-app.title("NK Launcher")
+app.title("NK Launcher 3.5.0")
 app.geometry("1100x730")
 app.minsize(900,650)
 app.configure(bg=BG)
+
+app_logo = None
+try:
+    from PIL import Image, ImageTk
+    _im = Image.open(os.path.join(BASE, "icon.png")).convert("RGBA")
+    _im.thumbnail((20, 20))
+    app_logo = ImageTk.PhotoImage(_im)
+except ImportError:
+    try:
+        _img = tk.PhotoImage(file=os.path.join(BASE, "icon.png"))
+        factor = max(1, (max(_img.width(), _img.height()) + 39) // 40)
+        app_logo = _img.subsample(factor, factor)
+    except Exception:
+        pass
+except Exception as e:
+    print("Logo loading error:", e)
+
+if app_logo:
+    app.iconphoto(True, app_logo)
 
 messages=queue.Queue()
 proc=None
@@ -92,11 +111,22 @@ def save_image(path,kind):
         hero.configure(image=photo,text="")
 
 def choose_skin():
-    path=filedialog.askopenfilename(filetypes=[("Images","*.png *.jpg *.jpeg *.gif")])
-    if path:
-        settings["skin"]=path
-        save()
-        save_image(path,"skin")
+    path=filedialog.askopenfilename(filetypes=[("Minecraft skin PNG","*.png")])
+    if not path:
+        return
+    name=username.get().strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,16}",name):
+        messagebox.showerror("NK Launcher","Enter a valid username first.")
+        return
+    skin_dir=os.path.join(GAME,"CustomSkinLoader","LocalSkin","skins")
+    os.makedirs(skin_dir,exist_ok=True)
+    target=os.path.join(skin_dir,name+".png")
+    if os.path.abspath(path)!=os.path.abspath(target):
+        shutil.copy2(path,target)
+    settings["skin"]=target
+    save()
+    save_image(target,"skin")
+    messagebox.showinfo("NK Launcher","Skin installed! Start Minecraft with Fabric to use it.")
 
 def choose_background():
     path=filedialog.askopenfilename(filetypes=[("Images","*.png *.jpg *.jpeg *.gif")])
@@ -129,6 +159,35 @@ def upload_mods():
     refresh_mods()
     if added:
         messagebox.showinfo("NK Launcher",f"Added {added} mod file(s) to your mods folder.")
+
+def install_essentials():
+    projects=["sodium","customskinloader","fabric-api"]
+    installed=[]
+    try:
+        for slug in projects:
+            url=("https://api.modrinth.com/v2/project/"+slug+
+                 "/version?game_versions=%5B%221.21.1%22%5D&loaders=%5B%22fabric%22%5D")
+            req=urllib.request.Request(url,headers={"User-Agent":"NKLauncher/3.5.0"})
+            with urllib.request.urlopen(req,timeout=30) as response:
+                versions=json.loads(response.read().decode())
+            if not versions:
+                raise Exception("No compatible 1.21.1 Fabric version found for "+slug)
+            version=next((v for v in versions if v.get("version_type")=="release"),versions[0])
+            files=version.get("files",[])
+            if not files:
+                raise Exception("No download file found for "+slug)
+            file=next((f for f in files if f.get("primary")),files[0])
+            target=os.path.join(MODS,file["filename"])
+            if not os.path.isfile(target):
+                req=urllib.request.Request(file["url"],headers={"User-Agent":"NKLauncher/3.5.0"})
+                with urllib.request.urlopen(req,timeout=60) as response:
+                    with open(target,"wb") as output:
+                        output.write(response.read())
+            installed.append(slug)
+        refresh_mods()
+        messagebox.showinfo("NK Launcher","Installed: "+", ".join(installed))
+    except Exception as e:
+        messagebox.showerror("Mod installation failed",str(e))
 
 def remove_mod():
     selected=mods_list.curselection()
@@ -198,9 +257,11 @@ def stop():
 header=tk.Frame(app,bg="#18251c",height=72)
 header.pack(fill="x")
 header.pack_propagate(False)
-label(header,"NK",28,PURPLE,True).pack(side="left",padx=(25,7))
+if app_logo:
+    tk.Label(header, image=app_logo, bg="#18251c").pack(side="left", padx=(20, 6))
+label(header,"NK",28,PURPLE,True).pack(side="left",padx=(0,7))
 label(header,"LAUNCHER",17,WHITE,True).pack(side="left")
-label(header,"MINECRAFT JAVA  •  BLOCK EDITION",9,MUTED,True).pack(side="right",padx=25)
+label(header,"VERSION 3.5.0  •  MINECRAFT JAVA",9,MUTED,True).pack(side="right",padx=25)
 
 # BODY
 body=tk.Frame(app,bg=BG)
@@ -280,14 +341,14 @@ button(home,"OPEN GAME FOLDER",open_game,CARD).pack(fill="x")
 skin=tk.Frame(main,bg=BG)
 pages["skin"]=skin
 label(skin,"PLAYER SKIN",23,WHITE,True).pack(anchor="w")
-label(skin,"Choose an image to preview your Minecraft skin.",10,MUTED).pack(anchor="w",pady=(4,20))
+label(skin,"Choose a PNG skin to install for your offline username.",10,MUTED).pack(anchor="w",pady=(4,20))
 skin_card=tk.Frame(skin,bg=PANEL,padx=25,pady=25)
 skin_card.pack(fill="both",expand=True)
 skin_preview=tk.Label(skin_card,text="NO SKIN SELECTED",bg=CARD,fg=MUTED,
     width=25,height=12,font=("DejaVu Sans",11,"bold"))
 skin_preview.pack(pady=15)
 button(skin_card,"UPLOAD SKIN IMAGE",choose_skin,PURPLE).pack(pady=10)
-label(skin_card,"Preview only: uploading here does not change your Minecraft account skin.",
+label(skin_card,"Installed locally through CustomSkinLoader. Other players may need the same skin mod.",
     9,MUTED).pack(pady=10)
 
 # MODS PAGE
@@ -308,7 +369,7 @@ mods_list=tk.Listbox(mod_card,bg=CARD,fg=WHITE,
     highlightthickness=0,height=12)
 mods_list.pack(fill="both",expand=True,pady=8)
 
-button(mod_card,"＋  UPLOAD JAR MODS",upload_mods,PURPLE).pack(fill="x",pady=5)
+button(mod_card,"⚡  INSTALL SODIUM + SKIN SUPPORT",install_essentials,PURPLE).pack(fill="x",pady=5)\nbutton(mod_card,"＋  UPLOAD JAR MODS",upload_mods,PURPLE).pack(fill="x",pady=5)
 button(mod_card,"REMOVE SELECTED MOD",remove_mod,CARD).pack(fill="x",pady=5)
 button(mod_card,"OPEN MODS FOLDER",open_mods,CARD).pack(fill="x",pady=5)
 
