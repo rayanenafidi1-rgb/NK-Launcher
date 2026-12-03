@@ -369,7 +369,8 @@ mods_list=tk.Listbox(mod_card,bg=CARD,fg=WHITE,
     highlightthickness=0,height=12)
 mods_list.pack(fill="both",expand=True,pady=8)
 
-button(mod_card,"⚡  INSTALL SODIUM + SKIN SUPPORT",install_essentials,PURPLE).pack(fill="x",pady=5)\nbutton(mod_card,"＋  UPLOAD JAR MODS",upload_mods,PURPLE).pack(fill="x",pady=5)
+button(mod_card,"⚡  INSTALL SODIUM + SKIN SUPPORT",install_essentials,PURPLE).pack(fill="x",pady=5)
+button(mod_card,"＋  UPLOAD JAR MODS",upload_mods,PURPLE).pack(fill="x",pady=5)
 button(mod_card,"REMOVE SELECTED MOD",remove_mod,CARD).pack(fill="x",pady=5)
 button(mod_card,"OPEN MODS FOLDER",open_mods,CARD).pack(fill="x",pady=5)
 
