@@ -228,17 +228,25 @@ def play():
             messagebox.showerror("NK Launcher", "nokia.mp4 was not found!")
             return
         try:
-            from tkVideoPlayer import TkinterVideo
+            import cv2
             app.withdraw()
-            window = tk.Toplevel(app)
-            window.attributes("-fullscreen", True)
-            player = TkinterVideo(window, scaled=True)
-            player.pack(fill="both", expand=True)
-            player.bind("<<Ended>>", lambda event: app.destroy())
-            window.protocol("WM_DELETE_WINDOW", app.destroy)
-            player.load(video)
-            player.play()
+            cap = cv2.VideoCapture(video)
+            if not cap.isOpened():
+                raise RuntimeError("Cannot open nokia.mp4")
+            cv2.namedWindow("NK Launcher", cv2.WINDOW_NORMAL)
+            cv2.setWindowProperty("NK Launcher", cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+            while True:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                cv2.imshow("NK Launcher", frame)
+                if cv2.waitKey(25) & 0xFF == 27:
+                    break
+            cap.release()
+            cv2.destroyAllWindows()
+            app.destroy()
         except Exception as e:
+            cv2.destroyAllWindows()
             messagebox.showerror("Video error", str(e))
             app.deiconify()
         return
