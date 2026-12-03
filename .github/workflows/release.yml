@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.11.9'
 
       - uses: actions/setup-node@v4
         with:
@@ -32,7 +32,7 @@ jobs:
 
       - name: Build application
         shell: cmd
-        run: pyinstaller --noconfirm --clean --onedir --windowed --collect-all tkVideoPlayer --collect-all imageio_ffmpeg --collect-all cv2 --add-data "nokia.mp4:." --name NKLauncher --add-data "nfd-engine.js;." --add-data "silent-client;silent-client" --add-data "icon.png;." launcher.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --collect-all tkVideoPlayer --collect-all imageio_ffmpeg --collect-all cv2 --add-data "nokia.mp4;." --name NKLauncher --add-data "nfd-engine.js;." --add-data "silent-client;silent-client" --add-data "icon.png;." launcher.py
 
       - name: Create setup installer
         shell: pwsh
