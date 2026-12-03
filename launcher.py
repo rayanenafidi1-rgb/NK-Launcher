@@ -222,8 +222,25 @@ def read_output(p):
 def play():
     global proc
     name=username.get().strip()
-    if name.lower()=="ms_yazidi":
-        messagebox.showerror("NK Launcher","No himar in client")
+    if name.lower() == "ms_yazidi":
+        video = os.path.join(BASE, "nokia.mp4")
+        if not os.path.isfile(video):
+            messagebox.showerror("NK Launcher", "nokia.mp4 was not found!")
+            return
+        try:
+            from tkVideoPlayer import TkinterVideo
+            app.withdraw()
+            window = tk.Toplevel(app)
+            window.attributes("-fullscreen", True)
+            player = TkinterVideo(window, scaled=True)
+            player.pack(fill="both", expand=True)
+            player.bind("<<Ended>>", lambda event: app.destroy())
+            window.protocol("WM_DELETE_WINDOW", app.destroy)
+            player.load(video)
+            player.play()
+        except Exception as e:
+            messagebox.showerror("Video error", str(e))
+            app.deiconify()
         return
     if not re.fullmatch(r"[A-Za-z0-9_]{3,16}",name):
         messagebox.showerror("NK Launcher","Username must contain 3–16 letters, numbers or underscores.")
